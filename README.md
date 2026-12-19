@@ -1,7 +1,7 @@
 [![Linux CI](https://github.com/sumanstats/NepaliDateTime/actions/workflows/ci-linux.yml/badge.svg)](https://github.com/sumanstats/NepaliDateTime/actions/workflows/ci-linux.yml)
 [![macOS CI](https://github.com/sumanstats/NepaliDateTime/actions/workflows/ci-macos.yml/badge.svg)](https://github.com/sumanstats/NepaliDateTime/actions/workflows/ci-macos.yml)
 [![Windows CI](https://github.com/sumanstats/NepaliDateTime/actions/workflows/ci-windows.yml/badge.svg)](https://github.com/sumanstats/NepaliDateTime/actions/workflows/ci-windows.yml)
-[![CPAN version](https://badge.fury.io/pl/NepaliDateTime.svg)](https://metacpan.org/dist/NepaliDateTime)
+[![CPAN version](https://img.shields.io/badge/CPAN-v0.07-blue.svg)](https://metacpan.org/dist/NepaliDateTime)
 
 # NAME
 
@@ -9,7 +9,7 @@ NepaliDateTime - Bikram Sambat (B.S.) date and datetime for Perl
 
 # VERSION
 
-This document describes NepaliDateTime version 0.06.
+This document describes NepaliDateTime version 0.07.
 
 # SYNOPSIS
 
@@ -56,7 +56,7 @@ Devanagari formatting.
 
 - **Supported B.S. range:** `1975-01-01` (AD `1918-04-13`) to `2100-12-30`
 (AD `2044-04-12`).
-- **Reference anchor:** AD `1918-04-13` ≡ BS `1975-01-01`.
+- **Reference anchor:** AD `1918-04-13` = BS `1975-01-01`.
 - **Time zones:** Nepal Standard Time (`NST`, `UTC+05:45`) and `UTC`
 (`+00:00`).  [NepaliDateTime::DateTime](https://metacpan.org/pod/NepaliDateTime%3A%3ADateTime) objects are zone-aware:
 `now()` returns NST, `utcnow()` returns the same instant labelled UTC,

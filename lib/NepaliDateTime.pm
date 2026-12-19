@@ -4,7 +4,7 @@ use strict;
 use warnings;
 use utf8;
 
-our $VERSION = '0.06';
+our $VERSION = '0.07';
 
 1;
 
@@ -18,7 +18,7 @@ NepaliDateTime - Bikram Sambat (B.S.) date and datetime for Perl
 
 =head1 VERSION
 
-This document describes NepaliDateTime version 0.06.
+This document describes NepaliDateTime version 0.07.
 
 =head1 SYNOPSIS
 
@@ -72,7 +72,7 @@ B<Supported B.S. range:> C<1975-01-01> (AD C<1918-04-13>) to C<2100-12-30>
 
 =item *
 
-B<Reference anchor:> AD C<1918-04-13> E<equiv> BS C<1975-01-01>.
+B<Reference anchor:> AD C<1918-04-13> = BS C<1975-01-01>.
 
 =item *
 

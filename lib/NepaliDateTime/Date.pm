@@ -9,7 +9,7 @@ use Scalar::Util qw(looks_like_number);
 
 use NepaliDateTime::Data qw();
 
-our $VERSION = '0.06';
+our $VERSION = '0.07';
 
 =encoding utf8
 
@@ -19,7 +19,7 @@ NepaliDateTime::Date - Bikram Sambat (B.S.) date object
 
 =head1 VERSION
 
-This document describes NepaliDateTime::Date version 0.06.
+This document describes NepaliDateTime::Date version 0.07.
 
 =head1 SYNOPSIS
 

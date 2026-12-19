@@ -404,10 +404,10 @@ subtest 'LOW-5 print_calendar ANSI suppressed off-terminal' => sub {
 # 18. Version consistency across the distribution
 # ===========================================================================
 subtest 'version consistency' => sub {
-    is(NepaliDateTime->VERSION,           '0.06', 'NepaliDateTime 0.06');
-    is(NepaliDateTime::Date->VERSION,     '0.06', 'Date 0.06');
-    is(NepaliDateTime::DateTime->VERSION, '0.06', 'DateTime 0.06');
-    is(NepaliDateTime::Data->VERSION,     '0.06', 'Data 0.06');
+    is(NepaliDateTime->VERSION,           '0.07', 'NepaliDateTime 0.07');
+    is(NepaliDateTime::Date->VERSION,     '0.07', 'Date 0.07');
+    is(NepaliDateTime::DateTime->VERSION, '0.07', 'DateTime 0.07');
+    is(NepaliDateTime::Data->VERSION,     '0.07', 'Data 0.07');
 };
 
 done_testing();

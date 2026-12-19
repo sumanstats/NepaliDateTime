@@ -1,6 +1,19 @@
 Revision History for NepaliDateTime
 
 
+0.07 2026-12-19
+
+    - Replace non-core E<equiv> POD entity in lib/NepaliDateTime.pm with '='
+      for compatibility with older Pod::Checker releases
+    - Automatically derive the CPAN version badge in README.md from $VERSION
+      in lib/NepaliDateTime.pm inside tools/gen_readme.pl (`make readme`)
+    - Remove Perl 5.12 from Linux and macOS GitHub Actions CI matrices
+    - Add .gitattributes enforcing LF line endings across all platforms
+    - Refresh RELEASING.md with shell/PowerShell cleanup commands and
+      version-agnostic release steps
+    - Bump version to 0.07 across all modules
+
+
 0.06 2026-12-19
 
     BUG FIXES (UTC, TIME ZONES, INTERVALS, AND VALIDATION)
