@@ -62,7 +62,7 @@ Devanagari formatting.
 `now()` returns NST, `utcnow()` returns the same instant labelled UTC,
 `set_time_zone('NST'|'UTC')` converts in place preserving the instant, and
 comparisons and subtraction across zones are instant-based.
-- **Dependencies:** Pure Perl (5.12.0+) using only core modules ([Carp](https://metacpan.org/pod/Carp),
+- **Dependencies:** Pure Perl (5.30.0+) using only core modules ([Carp](https://metacpan.org/pod/Carp),
 [POSIX](https://metacpan.org/pod/POSIX), [Scalar::Util](https://metacpan.org/pod/Scalar%3A%3AUtil), and [Time::HiRes](https://metacpan.org/pod/Time%3A%3AHiRes)).
 
 # INSTALLATION

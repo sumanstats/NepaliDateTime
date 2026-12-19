@@ -7,7 +7,9 @@ Revision History for NepaliDateTime
       for compatibility with older Pod::Checker releases
     - Automatically derive the CPAN version badge in README.md from $VERSION
       in lib/NepaliDateTime.pm inside tools/gen_readme.pl (`make readme`)
-    - Remove Perl 5.12 from Linux and macOS GitHub Actions CI matrices
+    - Raise minimum supported Perl version to 5.30.0 across Makefile.PL,
+      cpanfile, documentation, and GitHub Actions CI workflows (removing
+      Perl 5.12)
     - Add .gitattributes enforcing LF line endings across all platforms
     - Refresh RELEASING.md with shell/PowerShell cleanup commands and
       version-agnostic release steps

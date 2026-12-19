@@ -1,5 +1,6 @@
 package NepaliDateTime::Data;
 
+use v5.30;
 use strict;
 use warnings;
 use utf8;

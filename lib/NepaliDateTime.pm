@@ -1,5 +1,6 @@
 package NepaliDateTime;
 
+use v5.30;
 use strict;
 use warnings;
 use utf8;
@@ -84,7 +85,7 @@ comparisons and subtraction across zones are instant-based.
 
 =item *
 
-B<Dependencies:> Pure Perl (5.12.0+) using only core modules (L<Carp>,
+B<Dependencies:> Pure Perl (5.30.0+) using only core modules (L<Carp>,
 L<POSIX>, L<Scalar::Util>, and L<Time::HiRes>).
 
 =back

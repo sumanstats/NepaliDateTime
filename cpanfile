@@ -2,7 +2,7 @@
 # Install all dependencies:   cpanm --installdeps .
 # Run tests after install:    prove -Ilib -r t/
 
-requires 'perl', '5.12.0';
+requires 'perl', '5.30.0';
 requires 'Carp';          # core
 requires 'POSIX';         # core
 requires 'Scalar::Util';  # core – strict numeric validation

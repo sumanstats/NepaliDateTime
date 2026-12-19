@@ -8,7 +8,7 @@ WriteMakefile(
     VERSION_FROM     => 'lib/NepaliDateTime.pm',
     ABSTRACT_FROM    => 'lib/NepaliDateTime.pm',
     LICENSE          => 'mit',
-    MIN_PERL_VERSION => '5.12.0',
+    MIN_PERL_VERSION => '5.30.0',
 
     CONFIGURE_REQUIRES => {
         'ExtUtils::MakeMaker' => '6.64',   # needed for TEST_REQUIRES support
