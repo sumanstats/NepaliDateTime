@@ -4,7 +4,7 @@ use ExtUtils::MakeMaker;
 
 WriteMakefile(
     NAME             => 'NepaliDateTime',
-    AUTHOR           => 'Dr Suman Khanal <suman81765@gmail.com> (SUMAN)',
+    AUTHOR           => 'Dr Suman Khanal <suman81765@gmail.com>',
     VERSION_FROM     => 'lib/NepaliDateTime.pm',
     ABSTRACT_FROM    => 'lib/NepaliDateTime.pm',
     LICENSE          => 'mit',
@@ -15,22 +15,29 @@ WriteMakefile(
     },
 
     PREREQ_PM => {
-        'Carp'  => 0,
-        'POSIX' => 0,
+        'Carp'         => 0,
+        'POSIX'        => 0,
+        'Scalar::Util' => 0,   # core since Perl 5.7.3; numeric validation
+        'Time::HiRes'  => 0,   # core since Perl 5.8; now()/utcnow() microseconds
     },
 
     TEST_REQUIRES => {
-        'Test2::V1' => '1.302218',
+        'Pod::Checker' => 0,          # core; POD syntax and link checks
+        'Test2::V1'    => '1.302218',
     },
 
     META_MERGE => {
-        'meta-spec'     => { version => 2 },
-        dynamic_config  => 0,
+        'meta-spec'      => { version => 2 },
+        dynamic_config   => 0,
         x_static_install => 1,
         resources => {
             repository => {
                 type => 'git',
-                url  => 'https://github.com/sumanstats/NepaliDateTime',
+                url  => 'https://github.com/sumanstats/NepaliDateTime.git',
+                web  => 'https://github.com/sumanstats/NepaliDateTime',
+            },
+            bugtracker => {
+                web => 'https://github.com/sumanstats/NepaliDateTime/issues',
             },
         },
     },
@@ -38,20 +45,9 @@ WriteMakefile(
     test => { TESTS => 't/*.t' },
 );
 
-
-
-# if README.md needs to be generated from makefile
-# install of pod::markdown should happen at build time then 
-# sub MY::postamble {
-#     return <<'MAKE_FRAG';
-
-# README.md: lib/NepaliDateTime.pm tools/gen_readme.pl
-# 	$(PERL) tools/gen_readme.pl
-
-# distdir: README.md
-
-# clean ::
-# 	rm -f README.md
-
-# MAKE_FRAG
-# }
+sub MY::postamble {
+    return <<'MAKE_FRAG';
+readme:
+	$(PERL) tools/gen_readme.pl
+MAKE_FRAG
+}

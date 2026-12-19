@@ -1,0 +1,42 @@
+name: Windows CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        perl-version:
+          - "5.30"
+          - "5.38"
+          - "5.42"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Perl
+        uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: ${{ matrix.perl-version }}
+          distribution: strawberry
+
+      - name: Install dependencies
+        run: cpanm --installdeps . --notest
+
+      - name: Configure
+        run: perl Makefile.PL
+
+      - name: Build
+        run: gmake
+
+      - name: Test
+        run: gmake test

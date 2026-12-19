@@ -1,65 +1,33 @@
 #!/usr/bin/env perl
-
-
-# run as perl tools\gen_readme.pl from the root containing tools folder, that also contains lib folder 
+# tools/gen_readme.pl - generate README.md from lib/NepaliDateTime.pm POD
+# Usage: perl tools/gen_readme.pl   (or: make readme)
 use strict;
 use warnings;
 use utf8;
 
 use Pod::Markdown;
-use IO::File;
 
-my @pm_files = (
-    'lib/NepaliDateTime.pm'
+my $source = 'lib/NepaliDateTime.pm';
+my $target = 'README.md';
+
+my $parser = Pod::Markdown->new(
+    perldoc_url_prefix => 'https://metacpan.org/pod/',
 );
-
 my $markdown = '';
-
-for my $file (@pm_files) {
-    print "Parsing: $file\n";
-
-    my $parser = Pod::Markdown->new;
-
-    my $out = '';
-    $parser->output_string(\$out);
-
-    eval {
-        $parser->parse_file($file);
-    };
-
-    die "Error parsing $file: $@" if $@;
-
-    $markdown .= $out;
-    $markdown .= "\n\n";
-
-    print "  -> OK\n";
-}
+$parser->output_string(\$markdown);
+$parser->parse_file($source);
 
 my $badges = <<'BADGES';
-[![Perl CI](https://github.com/sumanstats/NepaliDateTime/actions/workflows/test.yml/badge.svg)](https://github.com/sumanstats/NepaliDateTime/actions/workflows/test.yml)
+[![Linux CI](https://github.com/sumanstats/NepaliDateTime/actions/workflows/ci-linux.yml/badge.svg)](https://github.com/sumanstats/NepaliDateTime/actions/workflows/ci-linux.yml)
+[![macOS CI](https://github.com/sumanstats/NepaliDateTime/actions/workflows/ci-macos.yml/badge.svg)](https://github.com/sumanstats/NepaliDateTime/actions/workflows/ci-macos.yml)
+[![Windows CI](https://github.com/sumanstats/NepaliDateTime/actions/workflows/ci-windows.yml/badge.svg)](https://github.com/sumanstats/NepaliDateTime/actions/workflows/ci-windows.yml)
 [![CPAN version](https://badge.fury.io/pl/NepaliDateTime.svg)](https://metacpan.org/dist/NepaliDateTime)
+
 BADGES
 
-my @lines = split /\n/, $markdown;
-my @output;
-my $inserted = 0;
+open my $fh, '>:encoding(UTF-8)', $target
+    or die "Cannot write $target: $!";
+print {$fh} $badges, $markdown;
+close $fh or die "Cannot close $target: $!";
 
-for my $line (@lines) {
-    push @output, $line;
-
-    if (!$inserted && $line =~ /^#\s+/) {
-        push @output, '';
-        push @output, $badges;
-        push @output, '';
-        $inserted = 1;
-    }
-}
-
-my $fh = IO::File->new('README.md', '>:encoding(UTF-8)')
-    or die "Cannot create README.md: $!";
-
-print {$fh} join("\n", @output);
-
-close $fh;
-
-print "Generated README.md\n";
+print "Generated $target from $source\n";
