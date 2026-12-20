@@ -196,8 +196,23 @@ sub _jdn_to_ad {
     return ($y, $m, $d);
 }
 
-# Reference AD anchor as Julian Day Number
-my $_REF_JDN = _ad_to_jdn(@NepaliDateTime::Data::REFERENCE_DATE_AD);
+# Reference AD anchor and Unix epoch as Julian Day Numbers
+my $_REF_JDN  = _ad_to_jdn(@NepaliDateTime::Data::REFERENCE_DATE_AD);
+my $_UNIX_JDN = _ad_to_jdn(1970, 1, 1);
+
+# Pure-Perl conversion of an integer offset-adjusted Unix epoch to
+# (ad_y, ad_m, ad_d, hour, min, sec), avoiding platform gmtime() limits
+# for pre-1970 (negative) and post-2038 timestamps on Windows / 32-bit Perls.
+sub _epoch_to_ad_hms {
+    my ($adj_epoch) = @_;
+    my $days = floor($adj_epoch / 86400);
+    my $rem  = int($adj_epoch - $days * 86400);
+    my $h    = int($rem / 3600);
+    my $min  = int(($rem % 3600) / 60);
+    my $s    = $rem % 60;
+    my ($ad_y, $ad_m, $ad_d) = _jdn_to_ad($_UNIX_JDN + $days);
+    return ($ad_y, $ad_m, $ad_d, $h, $min, $s);
+}
 
 # ---------------------------------------------------------------------------
 # Constructor
@@ -243,9 +258,7 @@ Returns today's date in BS (using Nepal Standard Time UTC+05:45).
 
 sub today {
     my ($class) = @_;
-    my $epoch = time() + $NepaliDateTime::Data::NEPAL_UTC_OFFSET;
-    my @gm = gmtime($epoch);
-    my ($ad_y, $ad_m, $ad_d) = ($gm[5]+1900, $gm[4]+1, $gm[3]);
+    my ($ad_y, $ad_m, $ad_d) = _epoch_to_ad_hms(time() + $NepaliDateTime::Data::NEPAL_UTC_OFFSET);
     return $class->from_ad($ad_y, $ad_m, $ad_d);
 }
 
@@ -321,9 +334,8 @@ sub from_timestamp {
     # floor() so a fractional epoch resolves to the same second the
     # DateTime class computes (int() truncates toward zero and used to
     # move negative fractional timestamps one second early).
-    my $epoch = floor($t) + $NepaliDateTime::Data::NEPAL_UTC_OFFSET;
-    my @gm = gmtime($epoch);
-    return $class->from_ad($gm[5]+1900, $gm[4]+1, $gm[3]);
+    my ($ad_y, $ad_m, $ad_d) = _epoch_to_ad_hms(floor($t) + $NepaliDateTime::Data::NEPAL_UTC_OFFSET);
+    return $class->from_ad($ad_y, $ad_m, $ad_d);
 }
 
 =head2 from_iso

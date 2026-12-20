@@ -192,10 +192,24 @@ Options:
 =cut
 
 sub from_timestamp {
-    my ($class, $epoch, %opts) = @_;
-    my $tz = $opts{time_zone} // ($opts{utc} ? 'UTC' : 'NST');
-    croak "time_zone must be 'NST' or 'UTC', got '@{[ defined $tz ? $tz : 'undef' ]}'"
-        unless defined $tz && ($tz eq 'NST' || $tz eq 'UTC');
+    my ($class, $epoch, @rest) = @_;
+    croak "from_timestamp(): odd number of option arguments" if @rest % 2;
+    my %opts = @rest;
+    for my $k (keys %opts) {
+        croak "from_timestamp(): unknown option '$k' (valid: utc, time_zone)"
+            unless $k eq 'utc' || $k eq 'time_zone';
+    }
+    my $tz_from_opt = exists $opts{time_zone} ? $opts{time_zone} : undef;
+    if (exists $opts{time_zone}) {
+        croak "time_zone must be 'NST' or 'UTC', got '@{[ defined $tz_from_opt ? $tz_from_opt : 'undef' ]}'"
+            unless defined $tz_from_opt && ($tz_from_opt eq 'NST' || $tz_from_opt eq 'UTC');
+    }
+    if (exists $opts{utc} && exists $opts{time_zone}) {
+        my $tz_from_utc = $opts{utc} ? 'UTC' : 'NST';
+        croak "from_timestamp(): conflicting options utc => @{[ defined $opts{utc} ? $opts{utc} : 'undef' ]} and time_zone => '$tz_from_opt'"
+            if $tz_from_utc ne $tz_from_opt;
+    }
+    my $tz = exists $opts{time_zone} ? $tz_from_opt : ($opts{utc} ? 'UTC' : 'NST');
     croak "epoch is undefined" unless defined $epoch;
     croak "epoch must be numeric, got '$epoch'"
         unless NepaliDateTime::Date::_is_finite_num($epoch);
@@ -209,9 +223,8 @@ sub from_timestamp {
         $int_epoch += 1;
         $us -= 1_000_000;
     }
-    my @gm = gmtime($int_epoch + $offset);
-    my ($ad_y, $ad_m, $ad_d) = ($gm[5]+1900, $gm[4]+1, $gm[3]);
-    my ($h, $min, $s)        = ($gm[2], $gm[1], $gm[0]);
+    my ($ad_y, $ad_m, $ad_d, $h, $min, $s) =
+        NepaliDateTime::Date::_epoch_to_ad_hms($int_epoch + $offset);
     my $bs_date = NepaliDateTime::Date->from_ad($ad_y, $ad_m, $ad_d);
     my $self = $class->new($bs_date->year, $bs_date->month, $bs_date->day, $h, $min, $s, $us);
     $self->{tz} = $tz;

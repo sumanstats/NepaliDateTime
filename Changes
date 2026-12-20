@@ -1,6 +1,32 @@
 Revision History for NepaliDateTime
 
 
+Unreleased
+
+    BUG FIXES
+
+    - Replace platform-dependent gmtime() calls in Date->today(),
+      Date->from_timestamp(), and DateTime->from_timestamp() with pure-Perl
+      Julian Day Number math (_epoch_to_ad_hms), eliminating Windows and
+      32-bit time_t failures on pre-1970 (BS 1975-2026) and post-2038
+      (BS 2094-2100) timestamps
+    - Validate options in DateTime->from_timestamp(): croak on unknown
+      option keys (e.g. tz => 'UTC'), odd-length option lists, explicit
+      time_zone => undef, and conflicting utc/time_zone combinations instead
+      of silently falling back to NST
+
+    TESTS
+
+    - Expand t/08_tz_intervals_robustness.t with published historical
+      UTC/NST milestones (BS 1975 anchor, Unix epoch 0, 1986 NST adoption,
+      Y2K, 2000/2024 leap days, 2015 Gorkha earthquake, 2038 32-bit time_t
+      boundary, BS 2100 max) verified against Time::Local::timegm_modern,
+      a full 126-year (BS 1975-2100) NST/UTC epoch round-trip sweep,
+      negative/sub-second boundary carry checks, ENV{TZ} independence,
+      set_time_zone atomicity, and exhaustive from_timestamp option
+      validation (suite: 206 subtests across 8 files)
+
+
 0.07 2026-12-19
 
     - Replace non-core E<equiv> POD entity in lib/NepaliDateTime.pm with '='

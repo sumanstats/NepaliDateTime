@@ -271,4 +271,284 @@ subtest 'POD syntax and internal links check' => sub {
     }
 };
 
+# ===========================================================================
+# 9. Published & independently verified UTC/NST examples (vs Time::Local)
+# ===========================================================================
+subtest 'Published historical UTC/NST examples verified against Time::Local' => sub {
+    require Time::Local;
+
+    my @cases = (
+        # [label, ad_y, ad_m, ad_d, utc_h, utc_m, utc_s, exp_nst_iso, exp_utc_iso, exp_nst_wday]
+        [
+            'BS 1975-01-01 reference anchor (pre-1970, AD 1918-04-13 NST)',
+            1918, 4, 12, 18, 15, 0,
+            '1975-01-01T00:00:00+05:45', undef, 'Saturday',
+        ],
+        [
+            'Unix epoch 0 (1970-01-01T00:00:00Z = BS 2026-09-17)',
+            1970, 1, 1, 0, 0, 0,
+            '2026-09-17T05:45:00+05:45', '2026-09-17T00:00:00+00:00', 'Thursday',
+        ],
+        [
+            'NST adoption date (1986-01-01T00:00:00Z = BS 2042-09-17)',
+            1986, 1, 1, 0, 0, 0,
+            '2042-09-17T05:45:00+05:45', '2042-09-17T00:00:00+00:00', 'Wednesday',
+        ],
+        [
+            'Y2K midnight NST (1999-12-31T18:15:00Z = 2000-01-01T00:00:00+05:45)',
+            1999, 12, 31, 18, 15, 0,
+            '2056-09-17T00:00:00+05:45', '2056-09-16T18:15:00+00:00', 'Saturday',
+        ],
+        [
+            'Y2K midnight UTC (2000-01-01T00:00:00Z)',
+            2000, 1, 1, 0, 0, 0,
+            '2056-09-17T05:45:00+05:45', '2056-09-17T00:00:00+00:00', 'Saturday',
+        ],
+        [
+            'Century leap day AD 2000-02-29T18:15:00Z -> AD 2000-03-01 NST',
+            2000, 2, 29, 18, 15, 0,
+            '2056-11-18T00:00:00+05:45', '2056-11-17T18:15:00+00:00', 'Wednesday',
+        ],
+        [
+            '2015 Gorkha earthquake (USGS 2015-04-25T06:11:25Z = 12 Baishakh 2072 11:56:25 NST)',
+            2015, 4, 25, 6, 11, 25,
+            '2072-01-12T11:56:25+05:45', '2072-01-12T06:11:25+00:00', 'Saturday',
+        ],
+        [
+            'Leap day AD 2024-02-29T18:15:00Z -> AD 2024-03-01 NST',
+            2024, 2, 29, 18, 15, 0,
+            '2080-11-18T00:00:00+05:45', '2080-11-17T18:15:00+00:00', 'Friday',
+        ],
+        [
+            '32-bit signed time_t max 2^31-1 (2038-01-19T03:14:07Z)',
+            2038, 1, 19, 3, 14, 7,
+            '2094-10-06T08:59:07+05:45', '2094-10-06T03:14:07+00:00', 'Tuesday',
+        ],
+        [
+            'Post-2038 2^31 (2038-01-19T03:14:08Z)',
+            2038, 1, 19, 3, 14, 8,
+            '2094-10-06T08:59:08+05:45', '2094-10-06T03:14:08+00:00', 'Tuesday',
+        ],
+        [
+            'BS 2100 max day (AD 2044-04-12T00:00:00Z, post-2038)',
+            2044, 4, 12, 0, 0, 0,
+            '2100-12-30T05:45:00+05:45', '2100-12-30T00:00:00+00:00', 'Tuesday',
+        ],
+    );
+
+    for my $c (@cases) {
+        my ($label, $ay, $am, $ad, $uh, $um, $us, $exp_nst, $exp_utc, $exp_wd) = @$c;
+        my $epoch = Time::Local::timegm_modern($us, $um, $uh, $ad, $am - 1, $ay);
+        my $nst   = NepaliDateTime::DateTime->from_timestamp($epoch);
+        is($nst->isoformat(),    $exp_nst, "$label: NST isoformat");
+        is($nst->day_name(),     $exp_wd,  "$label: NST weekday");
+        is($nst->to_timestamp(), $epoch,   "$label: NST to_timestamp == timegm_modern");
+        is(NepaliDateTime::Date->from_timestamp($epoch)->isoformat(),
+           $nst->date()->isoformat(),      "$label: Date->from_timestamp agrees with DateTime NST");
+
+        if (defined $exp_utc) {
+            my $utc = NepaliDateTime::DateTime->from_timestamp($epoch, utc => 1);
+            is($utc->isoformat(),    $exp_utc, "$label: UTC isoformat");
+            is($utc->to_timestamp(), $epoch,   "$label: UTC to_timestamp == timegm_modern");
+            is([$utc->to_ad_datetime()], [$ay, $am, $ad, $uh, $um, $us, 0],
+               "$label: UTC to_ad_datetime matches input AD UTC");
+            ok($nst == $utc,         "$label: NST == UTC instant equality");
+            is($nst - $utc, 0,       "$label: NST - UTC == 0");
+            is($nst->clone()->set_time_zone('UTC')->isoformat(), $exp_utc,
+               "$label: NST->set_time_zone('UTC') matches");
+            is($utc->clone()->set_time_zone('NST')->isoformat(), $exp_nst,
+               "$label: UTC->set_time_zone('NST') matches");
+        }
+    }
+};
+
+# ===========================================================================
+# 10. 126-year (BS 1975..2100) pure-Perl epoch sweep vs Time::Local
+# ===========================================================================
+subtest '126-year BS 1975..2100 pure-Perl epoch sweep vs Time::Local' => sub {
+    require Time::Local;
+
+    my $checked = 0;
+    my $errors  = 0;
+    for my $y (1975 .. 2100) {
+        my $last_day = NepaliDateTime::Date->days_in_month_for($y, 12);
+        for my $d (NepaliDateTime::Date->new($y, 1, 1),
+                   NepaliDateTime::Date->new($y, 12, $last_day)) {
+            my $dt_nst = NepaliDateTime::DateTime->combine($d, 12, 34, 56);
+            my $ts     = $dt_nst->to_timestamp();
+            my $rt_nst = NepaliDateTime::DateTime->from_timestamp($ts);
+            my ($ay, $am, $ad, $ah, $ami, $as) = $dt_nst->to_ad_datetime();
+            my $oracle = Time::Local::timegm_modern($as, $ami, $ah, $ad, $am - 1, $ay) - 20700;
+
+            $errors++ unless $ts == $oracle
+                          && $rt_nst == $dt_nst
+                          && $rt_nst->isoformat() eq $dt_nst->isoformat();
+
+            # Also verify UTC round-trip for every date in the 126-year span
+            my $dt_utc = $dt_nst->clone()->set_time_zone('UTC');
+            my $rt_utc = NepaliDateTime::DateTime->from_timestamp($ts, time_zone => 'UTC');
+            $errors++ unless $rt_utc == $dt_nst
+                          && $rt_utc->isoformat() eq $dt_utc->isoformat()
+                          && $rt_utc->to_timestamp() == $ts;
+
+            # Verify Date->from_timestamp() rollover at 18:14:59Z vs 18:15:00Z
+            if ($y > 1975 && $y < 2100 && $d->month == 1 && $d->day == 1) {
+                my $nst_mid = NepaliDateTime::DateTime->combine($d, 0, 0, 0)->to_timestamp();
+                my $before  = NepaliDateTime::Date->from_timestamp($nst_mid - 1);
+                my $at      = NepaliDateTime::Date->from_timestamp($nst_mid);
+                $errors++ unless $before->isoformat() eq $d->add_days(-1)->isoformat()
+                              && $at->isoformat() eq $d->isoformat();
+            }
+            $checked++;
+        }
+    }
+    is($checked, 252, 'checked start & end of all 126 BS years (1975..2100)');
+    is($errors,    0, 'zero mismatches across all 126 years in NST and UTC');
+};
+
+# ===========================================================================
+# 11. Precision boundary, negative/sub-second, ENV{TZ}, atomicity & round-trips
+# ===========================================================================
+subtest 'Precision boundary, negative fractional, ENV{TZ}, and atomicity edge cases' => sub {
+    # Exact second boundaries around epoch 0 and NST midnight
+    my @boundary_checks = (
+        [-86401, 'UTC', '2026-09-15T23:59:59+00:00'],
+        [-86400, 'UTC', '2026-09-16T00:00:00+00:00'],
+        [-1,     'UTC', '2026-09-16T23:59:59+00:00'],
+        [0,      'UTC', '2026-09-17T00:00:00+00:00'],
+        [86399,  'UTC', '2026-09-17T23:59:59+00:00'],
+        [86400,  'UTC', '2026-09-18T00:00:00+00:00'],
+        [-20701, 'NST', '2026-09-16T23:59:59+05:45'],
+        [-20700, 'NST', '2026-09-17T00:00:00+05:45'],
+        [-20699, 'NST', '2026-09-17T00:00:01+05:45'],
+    );
+    for my $bc (@boundary_checks) {
+        my ($ep, $tz, $exp) = @$bc;
+        my $dt = NepaliDateTime::DateTime->from_timestamp($ep, time_zone => $tz);
+        is($dt->isoformat(),    $exp, "boundary epoch $ep ($tz)");
+        is($dt->to_timestamp(), $ep,  "boundary epoch $ep ($tz) round-trip");
+    }
+
+    # Sub-second microsecond rounding & carry on negative & positive boundaries
+    is(NepaliDateTime::DateTime->from_timestamp(-0.0000004, utc => 1)->isoformat(),
+       '2026-09-17T00:00:00+00:00', '-0.0000004 carries to epoch 0');
+    is(NepaliDateTime::DateTime->from_timestamp(-0.0000006, utc => 1)->isoformat(),
+       '2026-09-16T23:59:59.999999+00:00', '-0.0000006 stays at -1s + 999999us');
+    is(NepaliDateTime::DateTime->from_timestamp(-86400.0000001, utc => 1)->isoformat(),
+       '2026-09-16T00:00:00+00:00', '-86400.0000001 carries across negative day boundary');
+    is(NepaliDateTime::DateTime->from_timestamp(-20700.0000001)->isoformat(),
+       '2026-09-17T00:00:00+05:45', '-20700.0000001 carries across NST midnight');
+    is(NepaliDateTime::DateTime->from_timestamp(-0.25, utc => 1)->isoformat(),
+       '2026-09-16T23:59:59.750000+00:00', '-0.25 UTC');
+    is(NepaliDateTime::DateTime->from_timestamp(-0.25, utc => 1)->to_timestamp(),
+       -0.25, '-0.25 UTC round-trip');
+
+    # IEEE 754 tricky fractional seconds (positive & negative)
+    is(NepaliDateTime::DateTime->from_timestamp(0.29,  utc => 1)->microsecond(), 290000, '+0.29 -> 290000us');
+    is(NepaliDateTime::DateTime->from_timestamp(-0.29, utc => 1)->microsecond(), 710000, '-0.29 -> 710000us');
+    is(NepaliDateTime::DateTime->from_timestamp(0.57,  utc => 1)->microsecond(), 570000, '+0.57 -> 570000us');
+    is(NepaliDateTime::DateTime->from_timestamp(-0.57, utc => 1)->microsecond(), 430000, '-0.57 -> 430000us');
+
+    # Out-of-range epochs just outside BS 1975..2100 in both NST and UTC
+    my $min_nst_ep = NepaliDateTime::DateTime->min()->to_timestamp();
+    my $max_nst_ep = NepaliDateTime::DateTime->max()->to_timestamp();
+    ok(dies { NepaliDateTime::DateTime->from_timestamp($min_nst_ep - 1) },
+       '1 second before min BS in NST dies');
+    ok(dies { NepaliDateTime::DateTime->from_timestamp($min_nst_ep, utc => 1) },
+       'min BS NST midnight expressed in UTC (1974-12-..) dies');
+    ok(dies { NepaliDateTime::DateTime->from_timestamp(int($max_nst_ep) + 1) },
+       '1 second after max BS in NST dies');
+    ok(dies { NepaliDateTime::DateTime->from_timestamp(int($max_nst_ep) + 20701, utc => 1) },
+       '1 second after max BS in UTC dies');
+    ok(dies { NepaliDateTime::Date->from_timestamp($min_nst_ep - 1) },
+       'Date->from_timestamp before min BS dies');
+    ok(dies { NepaliDateTime::Date->from_timestamp(int($max_nst_ep) + 1) },
+       'Date->from_timestamp after max BS dies');
+
+    # Process ENV{TZ} independence
+    my $t = 1719650700; # 2024-06-29T08:45:00Z = 2024-06-29T14:30:00+05:45 (BS 2081-03-15)
+    for my $tz ('UTC', 'America/New_York', 'Asia/Kathmandu', 'Pacific/Auckland') {
+        local $ENV{TZ} = $tz;
+        is(NepaliDateTime::DateTime->from_timestamp($t)->isoformat(),
+           '2081-03-15T14:30:00+05:45', "NST ignores ENV{TZ}=$tz");
+        is(NepaliDateTime::DateTime->from_timestamp($t, time_zone => 'UTC')->isoformat(),
+           '2081-03-15T08:45:00+00:00', "UTC ignores ENV{TZ}=$tz");
+        is(NepaliDateTime::Date->from_timestamp($t)->isoformat(),
+           '2081-03-15', "Date->from_timestamp ignores ENV{TZ}=$tz");
+    }
+
+    # set_time_zone out-of-range atomicity (object unchanged on croak)
+    my $at_min = NepaliDateTime::DateTime->min();
+    ok(dies { $at_min->set_time_zone('UTC') }, 'min NST -> UTC out of BS range dies');
+    is($at_min->isoformat(), '1975-01-01T00:00:00+05:45', 'min object unchanged after failed set_time_zone');
+
+    my $near_max_utc = NepaliDateTime::DateTime->new(2100, 12, 30, 20, 0, 0)->replace(time_zone => 'UTC');
+    ok(dies { $near_max_utc->set_time_zone('NST') }, '2100-12-30T20:00 UTC -> NST out of BS range dies');
+    is($near_max_utc->isoformat(), '2100-12-30T20:00:00+00:00', 'near-max UTC object unchanged after failed set_time_zone');
+
+    # strftime <-> strptime zone round-trips
+    my $src_nst = NepaliDateTime::DateTime->new(2081, 3, 15, 2, 0, 0, 123456);
+    my $src_utc = $src_nst->clone()->set_time_zone('UTC');
+    my $fmt = '%Y-%m-%dT%H:%M:%S.%f%z %Z';
+    my $rt_nst = NepaliDateTime::DateTime->strptime($src_nst->strftime($fmt), $fmt);
+    my $rt_utc = NepaliDateTime::DateTime->strptime($src_utc->strftime($fmt), $fmt);
+    ok($rt_nst == $src_nst && $rt_nst->tzname eq 'NST', 'NST strftime/strptime round-trip preserves instant & zone');
+    ok($rt_utc == $src_utc && $rt_utc->tzname eq 'UTC', 'UTC strftime/strptime round-trip preserves instant & zone');
+    ok($rt_nst == $rt_utc, 'round-tripped NST and UTC compare equal');
+};
+
+# ===========================================================================
+# 12. Exhaustive from_timestamp option & input validation (zero warnings)
+# ===========================================================================
+subtest 'Exhaustive from_timestamp option and input validation' => sub {
+    my $warnings = '';
+    local $SIG{__WARN__} = sub { $warnings .= join('', @_) };
+
+    # Valid option combinations
+    is(NepaliDateTime::DateTime->from_timestamp(0)->tzname(),                        'NST', 'default -> NST');
+    is(NepaliDateTime::DateTime->from_timestamp(0, utc => 1)->tzname(),              'UTC', 'utc => 1 -> UTC');
+    is(NepaliDateTime::DateTime->from_timestamp(0, utc => 0)->tzname(),              'NST', 'utc => 0 -> NST');
+    is(NepaliDateTime::DateTime->from_timestamp(0, utc => undef)->tzname(),          'NST', 'utc => undef -> NST');
+    is(NepaliDateTime::DateTime->from_timestamp(0, time_zone => 'UTC')->tzname(),    'UTC', 'time_zone => UTC');
+    is(NepaliDateTime::DateTime->from_timestamp(0, time_zone => 'NST')->tzname(),    'NST', 'time_zone => NST');
+    is(NepaliDateTime::DateTime->from_timestamp(0, utc => 1, time_zone => 'UTC')->tzname(), 'UTC', 'agreeing UTC');
+    is(NepaliDateTime::DateTime->from_timestamp(0, utc => 0, time_zone => 'NST')->tzname(), 'NST', 'agreeing NST');
+
+    # Conflicting options
+    ok(dies { NepaliDateTime::DateTime->from_timestamp(0, utc => 1, time_zone => 'NST') },
+       'conflicting utc => 1 and time_zone => NST dies');
+    ok(dies { NepaliDateTime::DateTime->from_timestamp(0, utc => 0, time_zone => 'UTC') },
+       'conflicting utc => 0 and time_zone => UTC dies');
+    ok(dies { NepaliDateTime::DateTime->from_timestamp(0, utc => undef, time_zone => 'UTC') },
+       'conflicting utc => undef and time_zone => UTC dies');
+
+    # Unknown option keys & malformed option lists
+    for my $bad_key (qw(tz zone timezone UTC offset)) {
+        ok(dies { NepaliDateTime::DateTime->from_timestamp(0, $bad_key => 'UTC') },
+           "unknown option '$bad_key' dies");
+    }
+    ok(dies { NepaliDateTime::DateTime->from_timestamp(0, 'utc') },
+       'odd-length option list (1 arg) dies');
+    ok(dies { NepaliDateTime::DateTime->from_timestamp(0, utc => 1, 'time_zone') },
+       'odd-length option list (3 args) dies');
+
+    # Invalid time_zone values
+    for my $bad_tz (undef, '', 'utc', 'nst', 'Asia/Kathmandu', '+05:45', 'GMT', 0) {
+        my $label = defined $bad_tz ? "'$bad_tz'" : 'undef';
+        ok(dies { NepaliDateTime::DateTime->from_timestamp(0, time_zone => $bad_tz) },
+           "invalid time_zone => $label dies");
+    }
+
+    # Invalid epoch values
+    for my $bad_ep (undef, '', 'abc', 'NaN', 'Inf', '-Inf') {
+        my $label = defined $bad_ep ? "'$bad_ep'" : 'undef';
+        ok(dies { NepaliDateTime::DateTime->from_timestamp($bad_ep) },
+           "DateTime->from_timestamp($label) dies");
+        ok(dies { NepaliDateTime::Date->from_timestamp($bad_ep) },
+           "Date->from_timestamp($label) dies");
+    }
+
+    is($warnings, '', 'zero warnings emitted during all from_timestamp validation checks');
+};
+
 done_testing();
